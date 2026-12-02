@@ -258,7 +258,7 @@ export class LoadToolsService {
 
   async agent() {
     const tools = await this.loadTools();
-    return new Agent({
+    const agent = new Agent({
       id: 'postiz',
       name: 'postiz',
       description:
