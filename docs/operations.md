@@ -97,7 +97,7 @@ Verified limitations with LM Studio:
 
 - Structured outputs (`response_format` `json_schema`) work.
 - The `n` parameter is ignored, so "generate posts" returns about 2 variants instead of 10.
-- `qwen3.5-9b` does not accept image input: the alt-text feature fails with a clean error until a vision model is loaded in LM Studio and `OPENAI_VISION_MODEL` points to it.
+- Alt text runs fully self-hosted: `OPENAI_VISION_MODEL=qwen/qwen3-vl-4b` (Qwen3-VL 4B in LM Studio), verified at about 7 seconds per image.
 
 ### Image generation (ComfyUI)
 

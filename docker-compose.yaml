@@ -118,6 +118,7 @@ services:
       OPENAI_API_KEY: 'lm-studio'
       OPENAI_BASE_URL: 'http://10.0.4.85:1234/v1'
       OPENAI_MODEL: 'qwen3.5-9b'
+      OPENAI_VISION_MODEL: 'qwen/qwen3-vl-4b'
       IMAGE_GENERATION_PROVIDER: 'comfyui'
       COMFYUI_BASE_URL: 'http://10.0.4.85:8188'
 
