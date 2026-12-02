@@ -13,6 +13,9 @@ jest.mock(
 jest.mock('@gitroom/nestjs-libraries/openai/openai.service', () => ({
   OpenaiService: class OpenaiService {},
 }));
+jest.mock('@gitroom/nestjs-libraries/openai/image.generation.manager', () => ({
+  ImageGenerationManager: class ImageGenerationManager {},
+}));
 jest.mock('@gitroom/nestjs-libraries/videos/video.manager', () => ({
   VideoManager: class VideoManager {},
 }));
@@ -40,6 +43,7 @@ import { Organization } from '@prisma/client';
 import { MediaService } from './media.service';
 import { MediaRepository } from './media.repository';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { ImageGenerationManager } from '@gitroom/nestjs-libraries/openai/image.generation.manager';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { VideoManager } from '@gitroom/nestjs-libraries/videos/video.manager';
 import { GiphyService } from '@gitroom/nestjs-libraries/giphy/giphy.service';
@@ -79,9 +83,9 @@ describe('MediaService.generateImage', () => {
     service = new MediaService(
       { getPipelineReferenceImages } as unknown as MediaRepository,
       {
-        generateImage,
         generatePromptForPicture,
       } as unknown as OpenaiService,
+      { generateImage } as unknown as ImageGenerationManager,
       { useCredit } as unknown as SubscriptionService,
       {} as VideoManager,
       {} as GiphyService,
@@ -184,7 +188,7 @@ describe('MediaService.generateImage', () => {
     expect(generateImage).not.toHaveBeenCalled();
   });
 
-  it('rejects mixed valid and deleted references without calling OpenAI', async () => {
+  it('rejects mixed valid and deleted references without calling the image provider', async () => {
     getPipelineReferenceImages.mockResolvedValue({
       referenceImages: [
         {
@@ -307,6 +311,7 @@ describe('MediaService.generateAlt', () => {
         saveMediaInformation,
       } as unknown as MediaRepository,
       { generateAltText } as unknown as OpenaiService,
+      {} as unknown as ImageGenerationManager,
       { checkCredits, useCredit } as unknown as SubscriptionService,
       {} as VideoManager,
       {} as GiphyService,

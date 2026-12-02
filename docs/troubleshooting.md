@@ -8,6 +8,8 @@ The production stack runs on `MarketingVM` (`10.0.40.143`), reachable over SSH w
 
 The server keeps a checkout of this repository at `~/Posteez`; every `docker compose` command runs from that directory. The application image is built locally as `postiz-app:local` and never pulled from a registry (see [Operations](/operations)).
 
+Text/chat AI runs on a self-hosted LM Studio endpoint and image generation on a self-hosted ComfyUI endpoint, both on the GPU workstation `10.0.4.85` (ports `1234` and `8188`, configured through the `OPENAI_*`, `IMAGE_GENERATION_PROVIDER`, and `COMFYUI_*` variables in `docker-compose.yaml` — see [Operations](/operations)). When AI generation fails in production, check that those two services are reachable from this server before debugging the application.
+
 Project containers:
 
 - `postiz` runs nginx plus PM2 with three processes: `frontend`, `backend`, and `orchestrator` (the Temporal worker). The orchestrator health endpoint listens on port `3002` inside the container.

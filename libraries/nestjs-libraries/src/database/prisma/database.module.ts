@@ -23,6 +23,8 @@ import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { StripeService } from '@gitroom/nestjs-libraries/services/stripe.service';
 import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { ComfyuiService } from '@gitroom/nestjs-libraries/openai/comfyui.service';
+import { ImageGenerationManager } from '@gitroom/nestjs-libraries/openai/image.generation.manager';
 import { GiphyService } from '@gitroom/nestjs-libraries/giphy/giphy.service';
 import { ImgflipService } from '@gitroom/nestjs-libraries/imgflip/imgflip.service';
 import { AgenciesService } from '@gitroom/nestjs-libraries/database/prisma/agencies/agencies.service';
@@ -117,6 +119,8 @@ import { ConversationService } from '@gitroom/nestjs-libraries/database/prisma/c
     RefreshIntegrationService,
     ExtractContentService,
     OpenaiService,
+    ComfyuiService,
+    ImageGenerationManager,
     GiphyService,
     ImgflipService,
     FalService,

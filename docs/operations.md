@@ -77,6 +77,43 @@ The `spotlight` debugging service is gated behind the `debug` Compose profile: s
 
 The production deployment and its recovery runbooks live in [Troubleshooting](/troubleshooting).
 
+## Self-Hosted LLM And Image Generation
+
+Text/chat AI runs on a self-hosted LM Studio endpoint and image generation can run on a self-hosted ComfyUI endpoint, both on the GPU workstation (`10.0.4.85`).
+
+### LLM (LM Studio)
+
+Set these in `docker-compose.yaml` (or the environment):
+
+```text
+OPENAI_BASE_URL=http://10.0.4.85:1234/v1
+OPENAI_API_KEY=lm-studio
+OPENAI_MODEL=qwen3.5-9b
+```
+
+Every text/chat feature (post generation, threads, prompt enhancement, agent chat, triage rerank, lead fit) reads `openAIBaseUrl()`/`openAIModel()`, so no code change is needed to switch providers.
+
+Verified limitations with LM Studio:
+
+- Structured outputs (`response_format` `json_schema`) work.
+- The `n` parameter is ignored, so "generate posts" returns about 2 variants instead of 10.
+- `qwen3.5-9b` does not accept image input: the alt-text feature fails with a clean error until a vision model is loaded in LM Studio and `OPENAI_VISION_MODEL` points to it.
+
+### Image generation (ComfyUI)
+
+```text
+IMAGE_GENERATION_PROVIDER=comfyui
+COMFYUI_BASE_URL=http://10.0.4.85:8188
+```
+
+Defaults reproduce the bundled "Text to Image (Z-Image-Turbo)" template: `COMFYUI_UNET=z_image_turbo_bf16.safetensors`, `COMFYUI_CLIP=qwen_3_4b.safetensors` (CLIPLoader type `lumina2`), `COMFYUI_VAE=ae.safetensors`, `ModelSamplingAuraFlow` shift 3, `KSampler` steps 8, cfg 1, `res_multistep`/`simple`, denoise 1, 1024x1024 (1024x1536 vertical).
+
+Behavior:
+
+- The service queues the workflow with `POST /prompt`, polls `GET /history/{prompt_id}`, and downloads the result from `GET /view`. Timeout is `COMFYUI_TIMEOUT_MS` (default 180000).
+- Pipeline reference images: the first reference is uploaded to ComfyUI and used as the img2img source (`LoadImage` -> `VAEEncode` -> `KSampler` with `COMFYUI_IMG2IMG_DENOISE`, default 0.65). Additional references are not used.
+- With `IMAGE_GENERATION_PROVIDER=openai` (default) the official OpenAI image API is used exactly as before, so the provider can be switched without a rebuild.
+
 ## Deployment-Sensitive Areas
 
 Review these areas carefully before merging:

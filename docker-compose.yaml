@@ -114,8 +114,15 @@ services:
       # NEXT_PUBLIC_SENTRY_DSN: 'http://spotlight:8969/stream'
       # SENTRY_SPOTLIGHT: '1'
 
+      # === AI Self-Hosted (LM Studio text/chat + ComfyUI image generation)
+      OPENAI_API_KEY: 'lm-studio'
+      OPENAI_BASE_URL: 'http://10.0.4.85:1234/v1'
+      OPENAI_MODEL: 'qwen3.5-9b'
+      IMAGE_GENERATION_PROVIDER: 'comfyui'
+      COMFYUI_BASE_URL: 'http://10.0.4.85:8188'
+
       # === Misc Settings
-      OPENAI_API_KEY: ''
+      OPENAI_API_KEY: 'lm-studio'
       GIPHY_API_KEY: ''
       IMGFLIP_USERNAME: ''
       IMGFLIP_PASSWORD: ''

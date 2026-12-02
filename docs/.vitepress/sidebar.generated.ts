@@ -366,6 +366,10 @@ export const sidebar: DefaultTheme.SidebarItem[] =
         "link": "/operations#docker-builds-and-deployment"
       },
       {
+        "text": "Self-Hosted LLM And Image Generation",
+        "link": "/operations#self-hosted-llm-and-image-generation"
+      },
+      {
         "text": "Deployment-Sensitive Areas",
         "link": "/operations#deployment-sensitive-areas",
         "items": [
