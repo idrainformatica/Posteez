@@ -14,6 +14,8 @@ import { openAIBaseUrl, openAIModel } from '@gitroom/nestjs-libraries/openai/ope
 
 const openai = createOpenAI({ baseURL: openAIBaseUrl() });
 
+const AGENT_MAX_STEPS = 30;
+
 export const AgentState = object({
   proverbs: array(string()).default([]),
 });
@@ -392,5 +394,19 @@ export class LoadToolsService {
         },
       }),
     });
+
+    const wrapRun = (method: 'stream' | 'generate') => {
+      const original = (agent as any)[method].bind(agent);
+      (agent as any)[method] = (messages: any, options: any) =>
+        original(messages, {
+          ...options,
+          maxSteps: options?.maxSteps ?? AGENT_MAX_STEPS,
+        });
+    };
+
+    wrapRun('stream');
+    wrapRun('generate');
+
+    return agent;
   }
 }
