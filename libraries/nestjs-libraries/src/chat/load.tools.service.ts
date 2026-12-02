@@ -389,10 +389,6 @@ export class LoadToolsService {
         storage: pStore,
         options: {
           generateTitle: true,
-          workingMemory: {
-            enabled: true,
-            schema: AgentState,
-          },
         },
       }),
     });
