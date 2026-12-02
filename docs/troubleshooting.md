@@ -121,6 +121,50 @@ Run these after every host or Docker restart:
 docker exec postiz-postgres psql -U postiz-user -d postiz-db-local -c "SELECT id, state, \"publishDate\" FROM \"Post\" WHERE \"deletedAt\" IS NULL AND state = 'QUEUE' ORDER BY \"publishDate\""
 ```
 
+## Agent Stops Mid-Task
+
+Observed when long agent tasks (for example "create 20 posts for a pipeline") stop after a few tool calls with no error in the chat, or hang right after the agent announces the next tool call.
+
+Symptoms:
+
+- The assistant message stops after announcing tool calls (reading pipeline context documents, fetching platform schemas) and never continues.
+- The chat shows no error; the run just ends or the spinner never resolves.
+- `docker exec postiz pm2 logs backend --err --lines 120 --nostream` shows `exceed_context_size_error` / `Context size has been exceeded.` raised from `@ag-ui/mastra` (`streamMastraAgent`).
+
+Root causes:
+
+1. The LM Studio model that serves `OPENAI_MODEL` was loaded with a small context (`context_length: 8192`). The `integrationSchema` tool result (platform rules plus the full validation JSON schema) pushes the next model request over the limit; LM Studio answers 400/500, the AG-UI stream errors out and the UI is left waiting.
+2. Mastra stops the agent loop after `maxSteps` model rounds (default 5, and `@ag-ui/mastra` never sets it). Long multi-post tasks need far more rounds, so the run ends silently before finishing.
+
+Check the loaded context (API only, from any host that reaches the LM Studio port, no SSH to the GPU workstation needed):
+
+```bash
+curl -s http://10.0.4.85:1234/api/v1/models | python3 -c "import json,sys; m=[x for x in json.load(sys.stdin)['models'] if x['key']=='qwen3.5-9b'][0]; [print(i['id'], i['config']['context_length'], i.get('remaining_ttl_seconds')) for i in m.get('loaded_instances',[])]"
+```
+
+A request-level proof that the context holds more than the old 8192 limit (~15k prompt tokens):
+
+```bash
+PROMPT=$(yes 'lorem ipsum dolor sit amet consectetur adipiscing elit' | head -700 | tr '\n' ' ')
+curl -s http://10.0.4.85:1234/v1/chat/completions -H 'Content-Type: application/json' \
+  -d "{\"model\":\"qwen3.5-9b\",\"max_tokens\":5,\"messages\":[{\"role\":\"user\",\"content\":\"$PROMPT Say OK\"}]}" | grep -o '"prompt_tokens":[0-9]*'
+```
+
+Fix the context (reload through the API, no app restart needed):
+
+```bash
+curl -s -X POST http://10.0.4.85:1234/api/v1/models/load \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3.5-9b","context_length":32768}'
+```
+
+Notes:
+
+- The model runs with JIT loading and an idle TTL (`remaining_ttl_seconds`): when the TTL expires LM Studio unloads the instance and reloads it on demand with the per-model saved defaults. Keep the model default context at 32768 in the LM Studio UI so automatic reloads do not fall back to 8192.
+- A manual `POST /api/v1/models/load` while a JIT instance is still alive creates a second instance (`qwen3.5-9b:2`) without a TTL; requests keep working and the JIT instance evicts itself after the idle timeout.
+
+Repository fix: `LoadToolsService.agent()` wraps `stream`/`generate` to pass `maxSteps: 30` (the AG-UI integration never sets it), and the `integrationSchema` tool compacts the platform settings schema to `type`/`description`/`enum`/`properties`/`required` so the tool result stays small enough for self-hosted models.
+
 ## Useful Commands
 
 - List workflows: `docker exec temporal-admin-tools temporal workflow list --limit 20`
