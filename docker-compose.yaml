@@ -122,7 +122,6 @@ services:
       COMFYUI_BASE_URL: 'http://10.0.4.85:8188'
 
       # === Misc Settings
-      OPENAI_API_KEY: 'lm-studio'
       GIPHY_API_KEY: ''
       IMGFLIP_USERNAME: ''
       IMGFLIP_PASSWORD: ''
