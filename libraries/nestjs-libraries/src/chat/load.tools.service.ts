@@ -383,7 +383,7 @@ export class LoadToolsService {
       )}
 `;
       },
-      model: openai(openAIModel('gpt-5.2')),
+      model: openai.chat(openAIModel('gpt-5.2')),
       tools,
       memory: new Memory({
         storage: pStore,
