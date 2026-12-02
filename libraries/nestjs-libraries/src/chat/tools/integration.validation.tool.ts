@@ -9,6 +9,59 @@ import {
 import { getValidationSchemas } from '@gitroom/nestjs-libraries/chat/validation.schemas.helper';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
 
+const compactSettingsSchema = (schema: unknown): unknown => {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+    return schema;
+  }
+
+  const node = schema as Record<string, unknown>;
+  const compact: Record<string, unknown> = {};
+  const properties: Record<string, unknown> = {};
+  const required = new Set<string>();
+
+  const absorb = (part: unknown) => {
+    if (!part || typeof part !== 'object' || Array.isArray(part)) {
+      return;
+    }
+    const source = part as Record<string, unknown>;
+    if (source.type !== undefined) {
+      compact.type = source.type;
+    }
+    if (source.description !== undefined) {
+      compact.description = source.description;
+    }
+    if (Array.isArray(source.enum) && source.enum.length) {
+      compact.enum = source.enum;
+    }
+    if (Array.isArray(source.required)) {
+      source.required.forEach((key) => required.add(String(key)));
+    }
+    if (source.properties && typeof source.properties === 'object') {
+      Object.entries(source.properties as Record<string, unknown>).forEach(
+        ([name, propertySchema]) => {
+          properties[name] = compactSettingsSchema(propertySchema);
+        }
+      );
+    }
+    ['allOf', 'anyOf', 'oneOf'].forEach((key) => {
+      if (Array.isArray(source[key])) {
+        (source[key] as unknown[]).forEach(absorb);
+      }
+    });
+  };
+
+  absorb(node);
+
+  if (Object.keys(properties).length) {
+    compact.properties = properties;
+  }
+  if (required.size) {
+    compact.required = [...required].sort();
+  }
+
+  return compact;
+};
+
 @Injectable()
 export class IntegrationValidationTool implements AgentToolInterface {
   constructor(private _integrationManager: IntegrationManager) {}
@@ -104,7 +157,9 @@ export class IntegrationValidationTool implements AgentToolInterface {
           output: {
             rules: rules[integration.identifier],
             maxLength,
-            settings: !schemas ? 'No additional settings required' : schemas,
+            settings: !schemas
+              ? 'No additional settings required'
+              : compactSettingsSchema(schemas),
             tools: tools[integration.identifier],
           },
         };
